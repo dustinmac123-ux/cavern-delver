@@ -78,10 +78,22 @@ export class Game {
   private time = 0;
   private bannerText = '';
   private bannerTimer = 0;
+  private mouseX = -1;
+  private mouseY = -1;
 
   constructor(canvas?: HTMLCanvasElement) {
     if (canvas) {
       new TouchControls(this.input, canvas);
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        this.mouseX = ((e.clientX - rect.left) / rect.width) * VIEW_W;
+        this.mouseY = ((e.clientY - rect.top) / rect.height) * VIEW_H;
+      });
+      canvas.addEventListener('mouseleave', () => {
+        this.mouseX = -1;
+        this.mouseY = -1;
+      });
     }
     const stuckBtn = document.getElementById('stuck-btn');
     if (stuckBtn) {
@@ -1734,6 +1746,14 @@ export class Game {
       this.audio.muted
     );
 
+    // Mouseover inspect tooltip (during gameplay)
+    if (this.mode === 'playing' && this.mouseX >= 0 && this.mouseY >= 18) {
+      const info = this.getHoverInfo(this.mouseX + ox, this.mouseY + oy);
+      if (info) {
+        this.renderHoverTooltip(ctx, this.mouseX, this.mouseY, info.title, info.desc);
+      }
+    }
+
     // Overlay screens
     if (this.mode === 'paused') {
       HUD.renderPause(ctx, this.run);
@@ -1744,5 +1764,185 @@ export class Game {
     } else if (this.mode === 'victory') {
       HUD.renderEndScreen(ctx, this.run, this.highScore, true, this.time);
     }
+  }
+
+  private getHoverInfo(wx: number, wy: number): { title: string; desc: string } | null {
+    // 1. Olmec Boss
+    if (this.olmec && this.olmec.alive && Math.abs(wx - this.olmec.x) < this.olmec.w / 2 && Math.abs(wy - this.olmec.y) < this.olmec.h / 2) {
+      return { title: 'OLMEC (BOSS)', desc: 'Lure him to stomp into the lava!' };
+    }
+    // 2. Ghost
+    if (this.ghost.active && Math.hypot(wx - this.ghost.x, wy - this.ghost.y) < 15) {
+      return { title: 'THE GHOST', desc: 'Invincible! Head for the exit!' };
+    }
+    // 3. Shopkeeper
+    if (this.shopkeeper && this.shopkeeper.alive && Math.hypot(wx - this.shopkeeper.x, wy - this.shopkeeper.y) < 12) {
+      return this.shopkeeper.angry
+        ? { title: 'ANGRY SHOPKEEPER', desc: 'Hostile! Armed with a shotgun!' }
+        : { title: 'SHOPKEEPER', desc: 'Buy goods with E/Up. Do not steal!' };
+    }
+    // 4. Enemies
+    const enemyInfo: Record<string, [string, string]> = {
+      snake: ['SNAKE', 'Whip or stomp to defeat'],
+      bat: ['CAVE BAT', 'Swoops down when you get close'],
+      spider: ['SPIDER', 'Drops from ceiling and hops'],
+      caveman: ['CAVEMAN', 'Charges fast on sight!'],
+      frog: ['JUNGLE FROG', 'Hops toward explorers'],
+      fire_frog: ['FIRE FROG', 'Explodes when killed!'],
+      mantrap: ['MANTRAP', 'Carnivorous jungle plant'],
+      tikiman: ['TIKIMAN', 'Aggressive jungle warrior'],
+      yeti: ['YETI', 'High HP — throws you hard!'],
+      ufo: ['UFO', 'Fires lasers & explodes on death'],
+      alien: ['ALIEN', 'Quick Ice Caves critter'],
+      mummy: ['MUMMY', 'Tough guardian; drops a ruby'],
+      anubis: ['ANUBIS', 'Floating guardian; shoots bolts'],
+      hawkman: ['HAWKMAN', 'Fast temple hunter'],
+    };
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      if (Math.hypot(wx - e.x, wy - e.y) < 11) {
+        const [title, desc] = enemyInfo[e.kind] ?? [e.kind.toUpperCase(), 'Cavern enemy'];
+        return { title: e.state === 'stun' ? `${title} (STUNNED)` : title, desc: e.state === 'stun' ? 'Down+X to carry to Kali Altar!' : desc };
+      }
+    }
+    // 5. Pickups, Shop Items, Containers & Companion
+    const itemInfo: Record<string, [string, string]> = {
+      gold_bar: ['GOLD BAR', 'Valuable cavern treasure'],
+      gold_pile: ['GOLD PILE', 'Large stack of gold'],
+      emerald: ['EMERALD', 'Precious green gem'],
+      sapphire: ['SAPPHIRE', 'Precious blue gem'],
+      ruby: ['RUBY', 'High-value red gem'],
+      diamond: ['DIAMOND', 'Ultra-rare treasure!'],
+      rock: ['ROCK', 'Down+X to pick up; toss at traps'],
+      pot: ['CLAY POT', 'Whip or throw to break open'],
+      crate: ['SUPPLY CRATE', 'Press E or Whip for gear!'],
+      chest: ['TREASURE CHEST', 'Press E or Whip for gems!'],
+      locked_chest: ['LOCKED CHEST', 'Bring the Golden Key to unlock'],
+      key: ['GOLDEN KEY', 'Carry to the Locked Chest'],
+      idol: ['GOLDEN IDOL', 'Huge gold — triggers a boulder trap!'],
+      companion: ['CAVE PUG', 'Carry to Exit (+1 HP) or Kali Altar'],
+      bomb_bag: ['BOMB BAG', '+3 Bombs'],
+      bomb_box: ['BOMB BOX', '+12 Bombs!'],
+      rope_pile: ['ROPE PILE', '+3 Ropes'],
+      spring_shoes: ['SPRING SHOES', 'Higher jump & no fall damage!'],
+      spike_shoes: ['SPIKE SHOES', '4x stomp damage & no ice slip'],
+      climbing_gloves: ['CLIMBING GLOVES', 'Cling & wall-jump on walls'],
+      cape: ['CAPE', 'Hold Jump to glide; no fall dmg'],
+      jetpack: ['JETPACK', 'Hold Jump to fly!'],
+      paste: ['STICKY PASTE', 'Bombs stick to walls & ceilings'],
+      compass: ['COMPASS', 'Arrow points toward the Exit'],
+      spectacles: ['SPECTACLES', 'See buried gems & dark caves'],
+      udjat_eye: ['UDJAT EYE', 'Reveals buried gems & dark caves'],
+      kapala: ['THE KAPALA', 'Collect enemy blood to heal +1 HP'],
+      shotgun: ['SHOTGUN', 'Heavy spread! Down+E to drop'],
+      mattock: ['MATTOCK', 'Digs tiles & hits foes. Down+E drop'],
+      boomerang: ['BOOMERANG', 'Returns to you! Down+E to drop'],
+    };
+    for (const p of this.pickups) {
+      if (!p.alive) continue;
+      if (Math.hypot(wx - p.x, wy - p.y) < 11) {
+        const [name, desc] = itemInfo[p.kind] ?? [p.kind.toUpperCase(), 'Item'];
+        return {
+          title: p.price > 0 ? `${name} ($${p.price})` : name,
+          desc: p.price > 0 ? `${desc} — E/Up to buy` : desc,
+        };
+      }
+    }
+    // 6. Kali Altar
+    if (this.level.altarPos && Math.abs(wx - this.level.altarPos.x) < 18 && Math.abs(wy - this.level.altarPos.y) < 12) {
+      return this.altarIntact
+        ? { title: 'KALI ALTAR', desc: 'Sacrifice Pug/stunned foes for gifts!' }
+        : { title: 'DESECRATED ALTAR', desc: 'Kali is furious!' };
+    }
+    // 7. Exit & Entrance Doors
+    if (Math.abs(wx - this.level.exit.x) < 14 && wy >= this.level.exit.y - 26 && wy <= this.level.exit.y + 2) {
+      return { title: 'EXIT DOOR', desc: 'Press E or Up to enter next stage!' };
+    }
+    if (Math.abs(wx - this.level.entrance.x) < 14 && wy >= this.level.entrance.y - 24 && wy <= this.level.entrance.y + 2) {
+      return { title: 'ENTRANCE DOOR', desc: 'Where you entered this level' };
+    }
+    // 8. Crush Traps & Landmines
+    for (const ct of this.crushTraps) {
+      if (Math.hypot(wx - ct.x, wy - ct.y) < 11) {
+        return { title: 'CRUSH TRAP', desc: 'Charges fast if you cross its line!' };
+      }
+    }
+    for (const m of this.landmines) {
+      if (Math.hypot(wx - m.x, wy - m.y) < 10) {
+        return { title: 'LANDMINE', desc: 'Explodes if you step too close!' };
+      }
+    }
+    // 9. Special Tiles
+    const tx = Math.floor(wx / TILE_SIZE);
+    const ty = Math.floor(wy / TILE_SIZE);
+    const tile = this.level.map.get(tx, ty);
+    switch (tile) {
+      case Tile.ARROW_L:
+      case Tile.ARROW_R:
+        return { title: 'ARROW TRAP', desc: 'Fires on sight — toss a rock first!' };
+      case Tile.SPIKES:
+        return { title: 'SPIKES', desc: 'Fatal if you fall on them! Kills foes too' };
+      case Tile.PUSH_BLOCK:
+        return { title: 'PUSH BLOCK', desc: 'Walk into it to slide it' };
+      case Tile.ICE:
+        return { title: 'SLIPPERY ICE', desc: 'Low friction (Spike Shoes grip)' };
+      case Tile.SPRING:
+        return { title: 'BOUNCE SPRING', desc: 'Step on it to launch high!' };
+      case Tile.WEB:
+        return { title: 'SPIDER WEB', desc: 'Sticky — slows movement & falls' };
+      case Tile.WATER:
+        return { title: 'WATER', desc: 'Safe to fall into; slows movement' };
+      case Tile.LAVA:
+        return { title: 'MOLTEN LAVA', desc: 'Instant death on contact!' };
+      case Tile.LADDER:
+        return { title: this.level.biome === 'jungle' ? 'JUNGLE VINE' : 'LADDER', desc: 'Up/Down to climb; walk across top' };
+      case Tile.ROPE:
+        return { title: 'HANGING ROPE', desc: 'Up/Down to climb; walk across top' };
+      case Tile.PLATFORM:
+        return { title: 'WOOD PLATFORM', desc: 'Down + Jump to drop through' };
+      case Tile.SHOP_BRICK:
+        return { title: 'SHOP WALL', desc: 'Bombing this angers the Shopkeeper!' };
+      default:
+        return null;
+    }
+  }
+
+  private renderHoverTooltip(
+    ctx: CanvasRenderingContext2D,
+    mx: number,
+    my: number,
+    title: string,
+    desc: string
+  ): void {
+    ctx.save();
+    ctx.font = 'bold 7px monospace';
+    const wTitle = ctx.measureText(title).width;
+    ctx.font = '7px monospace';
+    const wDesc = ctx.measureText(desc).width;
+    const bw = Math.ceil(Math.max(wTitle, wDesc) + 10);
+    const bh = 21;
+
+    let bx = Math.round(mx + 10);
+    let by = Math.round(my - bh - 6);
+    if (bx + bw > VIEW_W - 4) bx = Math.round(mx - bw - 8);
+    if (bx < 4) bx = 4;
+    if (by < 22) by = Math.round(my + 12);
+    if (by + bh > VIEW_H - 4) by = VIEW_H - bh - 4;
+
+    ctx.fillStyle = 'rgba(12, 8, 6, 0.9)';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = '#f2b63d';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = 'bold 7px monospace';
+    ctx.fillStyle = '#ffe566';
+    ctx.fillText(title, bx + 5, by + 3);
+    ctx.font = '7px monospace';
+    ctx.fillStyle = '#f4e6c8';
+    ctx.fillText(desc, bx + 5, by + 12);
+    ctx.restore();
   }
 }

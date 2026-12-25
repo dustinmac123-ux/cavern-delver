@@ -58,10 +58,27 @@ const ALL_ACTIONS: Action[] = [
 export class Input {
   private keyDown = new Set<string>();
   private keyTapQueue = new Set<string>();
+  private touchDown = new Set<Action>();
+  private touchTapQueue = new Set<Action>();
   private curr = new Map<Action, boolean>();
   private prev = new Map<Action, boolean>();
   private buffers = new Map<Action, number>();
   public gamepadConnected = false;
+
+  setTouchAction(action: Action, active: boolean): void {
+    if (active) {
+      if (!this.touchDown.has(action)) {
+        this.touchTapQueue.add(action);
+      }
+      this.touchDown.add(action);
+    } else {
+      this.touchDown.delete(action);
+    }
+  }
+
+  tapAction(action: Action): void {
+    this.touchTapQueue.add(action);
+  }
 
   constructor() {
     for (const a of ALL_ACTIONS) {
@@ -112,6 +129,15 @@ export class Input {
       if (act) this.curr.set(act, true);
     }
     this.keyTapQueue.clear();
+
+    // Virtual Touch Gamepad
+    for (const act of this.touchDown) {
+      this.curr.set(act, true);
+    }
+    for (const act of this.touchTapQueue) {
+      this.curr.set(act, true);
+    }
+    this.touchTapQueue.clear();
 
     // Gamepad (Standard mapping — Steam Deck / Xbox / PlayStation)
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];

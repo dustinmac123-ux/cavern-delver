@@ -2,6 +2,7 @@ import { AudioEngine } from './engine/Audio';
 import { Camera } from './engine/Camera';
 import { GHOST_SPAWN_SECONDS, GRAVITY, MAX_FALL_SPEED, TILE_SIZE, VIEW_H, VIEW_W } from './engine/Constants';
 import { Input } from './engine/Input';
+import { TouchControls } from './engine/TouchControls';
 import { aabbOverlap, moveBody } from './engine/Physics';
 import {
   createEnemy,
@@ -78,7 +79,10 @@ export class Game {
   private bannerText = '';
   private bannerTimer = 0;
 
-  constructor() {
+  constructor(canvas?: HTMLCanvasElement) {
+    if (canvas) {
+      new TouchControls(this.input, canvas);
+    }
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyM') {
         this.audio.muted = !this.audio.muted;

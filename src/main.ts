@@ -9,9 +9,12 @@ canvas.height = VIEW_H;
 ctx.imageSmoothingEnabled = false;
 
 function resizeCanvas(): void {
-  const scaleX = window.innerWidth / VIEW_W;
-  const scaleY = window.innerHeight / VIEW_H;
-  const scale = Math.max(1, Math.min(scaleX, scaleY));
+  const isPortraitPhone = window.innerHeight > window.innerWidth && window.innerWidth <= 900;
+  const maxW = window.innerWidth;
+  const maxH = isPortraitPhone ? window.innerHeight * 0.54 : window.innerHeight;
+  const scaleX = maxW / VIEW_W;
+  const scaleY = maxH / VIEW_H;
+  const scale = Math.max(0.5, Math.min(scaleX, scaleY));
   canvas.style.width = `${Math.floor(VIEW_W * scale)}px`;
   canvas.style.height = `${Math.floor(VIEW_H * scale)}px`;
 }
@@ -19,7 +22,7 @@ function resizeCanvas(): void {
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-const game = new Game();
+const game = new Game(canvas);
 
 let lastTime = performance.now();
 let accumulator = 0;

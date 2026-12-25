@@ -50,6 +50,32 @@
         touch-action: none;
       }
 
+      /* Subtle Touch Controls Toggle Pill (top-left, always accessible) */
+      #touch-toggle {
+        position: fixed;
+        top: max(8px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        z-index: 30;
+        background: rgba(18, 12, 10, 0.55);
+        border: 1px solid rgba(242, 182, 61, 0.35);
+        color: rgba(255, 229, 143, 0.8);
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 10px;
+        padding: 4px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+        opacity: 0.65;
+        transition: opacity 0.15s;
+        touch-action: manipulation;
+      }
+      #touch-toggle:hover,
+      #touch-toggle.active {
+        opacity: 1;
+        border-color: #ffe566;
+        color: #ffe566;
+      }
+
       /* Touch Controls Overlay (Phone / Tablet / Steam Deck Touch) */
       #touch-ui {
         position: fixed;
@@ -215,6 +241,8 @@
     <div id="game-container">
       <canvas id="game"></canvas>
     </div>
+
+    <button id="touch-toggle" type="button" title="Toggle Touch Controls (T)">TOUCH: OFF</button>
 
     <div id="touch-ui">
       <div class="touch-top-bar">

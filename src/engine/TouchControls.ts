@@ -2,12 +2,15 @@ import { Action, Input } from './Input';
 
 export class TouchControls {
   private ui: HTMLElement | null;
+  private toggleBtn: HTMLElement | null;
   private dpad: HTMLElement | null;
+  private enabled = false;
   private runLocked = false;
   private dpadTouchId: number | null = null;
 
   constructor(private input: Input, canvas: HTMLCanvasElement) {
     this.ui = document.getElementById('touch-ui');
+    this.toggleBtn = document.getElementById('touch-toggle');
     this.dpad = document.getElementById('t-dpad');
     if (!this.ui) return;
 
@@ -16,17 +19,30 @@ export class TouchControls {
       window.location.pathname.includes('/mobile') ||
       new URLSearchParams(window.location.search).get('mobile') === '1';
 
-    // Browser / Desktop edition never shows touch controls (even on touch-screen laptops or Steam Deck)
-    if (!isMobileEdition) {
-      return;
+    // Default OFF on Desktop/Browser edition, default ON on /mobile/ edition
+    this.setEnabled(isMobileEdition);
+
+    if (this.toggleBtn) {
+      const onToggle = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.setEnabled(!this.enabled);
+      };
+      this.toggleBtn.addEventListener('click', onToggle);
+      this.toggleBtn.addEventListener('touchstart', onToggle, { passive: false });
     }
 
-    this.show();
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyT') {
+        this.setEnabled(!this.enabled);
+      }
+    });
 
-    // Tapping the game canvas on Title / Level Clear / Game Over confirms/starts cleanly
+    // Tapping the game canvas when touch controls are enabled confirms/starts cleanly
     canvas.addEventListener(
       'touchstart',
       (e) => {
+        if (!this.enabled) return;
         e.preventDefault();
         this.input.tapAction('door');
       },
@@ -56,8 +72,27 @@ export class TouchControls {
     }
   }
 
+  setEnabled(on: boolean): void {
+    this.enabled = on;
+    this.ui?.classList.toggle('visible', on);
+    document.body.dataset.touchOn = on ? '1' : '0';
+    if (this.toggleBtn) {
+      this.toggleBtn.textContent = on ? 'TOUCH: ON' : 'TOUCH: OFF';
+      this.toggleBtn.classList.toggle('active', on);
+    }
+    if (!on) {
+      // Clear any held touch actions when disabling
+      for (const act of ['left', 'right', 'up', 'down', 'jump', 'whip', 'bomb', 'rope', 'door', 'run'] as Action[]) {
+        this.input.setTouchAction(act, false);
+      }
+      this.runLocked = false;
+      document.getElementById('t-run')?.classList.remove('active');
+    }
+    window.dispatchEvent(new Event('resize'));
+  }
+
   show(): void {
-    this.ui?.classList.add('visible');
+    this.setEnabled(true);
   }
 
   private bindDpad(): void {

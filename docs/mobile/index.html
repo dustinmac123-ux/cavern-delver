@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0807" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>Cavern Delver (Mobile)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html, body {
+        width: 100%;
+        height: 100%;
+        background: #0b0807;
+        overflow: hidden;
+        touch-action: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Courier New', Courier, monospace;
+        color: #f4e6c8;
+      }
+      #game-container {
+        position: relative;
+        width: 100vw;
+        height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      canvas {
+        display: block;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        background: #120d0a;
+        box-shadow: 0 0 48px rgba(0, 0, 0, 0.85);
+        touch-action: none;
+      }
+
+      /* Touch Controls Overlay (Phone / Tablet / Steam Deck Touch) */
+      #touch-ui {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 20;
+        display: none;
+      }
+      #touch-ui.visible {
+        display: block;
+      }
+
+      /* Top utility pills */
+      .touch-top-bar {
+        position: fixed;
+        top: max(8px, env(safe-area-inset-top));
+        right: max(10px, env(safe-area-inset-right));
+        display: flex;
+        gap: 6px;
+        pointer-events: auto;
+      }
+      .t-pill {
+        background: rgba(20, 14, 12, 0.72);
+        border: 1.5px solid rgba(242, 182, 61, 0.55);
+        color: #ffe58f;
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 11px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        touch-action: none;
+      }
+      .t-pill.active {
+        background: rgba(242, 182, 61, 0.35);
+        border-color: #ffe566;
+        color: #ffffff;
+      }
+
+      /* Left D-Pad */
+      .dpad-zone {
+        position: fixed;
+        left: max(14px, env(safe-area-inset-left));
+        bottom: max(16px, env(safe-area-inset-bottom));
+        width: 148px;
+        height: 148px;
+        pointer-events: auto;
+        touch-action: none;
+      }
+      .dpad-bg {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: rgba(18, 12, 10, 0.42);
+        border: 2px solid rgba(242, 182, 61, 0.28);
+      }
+      .dpad-btn {
+        position: absolute;
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(36, 24, 18, 0.72);
+        border: 1.5px solid rgba(244, 230, 200, 0.35);
+        border-radius: 10px;
+        color: #f4e6c8;
+        font-size: 18px;
+        font-weight: bold;
+        pointer-events: none;
+      }
+      .dpad-btn.active {
+        background: rgba(242, 182, 61, 0.5);
+        border-color: #ffe566;
+        color: #fff;
+      }
+      .dpad-up { left: 50px; top: 4px; }
+      .dpad-down { left: 50px; bottom: 4px; }
+      .dpad-left { left: 4px; top: 50px; }
+      .dpad-right { right: 4px; top: 50px; }
+
+      /* Right Action Diamond */
+      .action-zone {
+        position: fixed;
+        right: max(14px, env(safe-area-inset-right));
+        bottom: max(16px, env(safe-area-inset-bottom));
+        width: 162px;
+        height: 152px;
+        pointer-events: auto;
+        touch-action: none;
+      }
+      .act-btn {
+        position: absolute;
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 10px;
+        color: #fff;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+        background: rgba(28, 20, 18, 0.68);
+        touch-action: none;
+      }
+      .act-btn.active {
+        transform: scale(0.93);
+        filter: brightness(1.3);
+      }
+      .btn-jump { left: 54px; bottom: 0; background: rgba(46, 168, 83, 0.72); border-color: #9eff8a; }
+      .btn-whip { left: 0; top: 48px; background: rgba(217, 38, 56, 0.72); border-color: #ff8a96; }
+      .btn-bomb { right: 0; top: 48px; background: rgba(88, 108, 152, 0.78); border-color: #b8d0ff; }
+      .btn-rope { left: 54px; top: 0; background: rgba(184, 134, 62, 0.76); border-color: #ffe58f; }
+
+      .btn-door {
+        position: fixed;
+        right: max(186px, env(safe-area-inset-right));
+        bottom: max(22px, env(safe-area-inset-bottom));
+        width: 56px;
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(217, 155, 30, 0.74);
+        border: 2px solid #ffe566;
+        color: #140c08;
+        font-family: monospace;
+        font-weight: bold;
+        font-size: 10px;
+        pointer-events: auto;
+        touch-action: none;
+      }
+      .btn-door.active {
+        transform: scale(0.93);
+        background: #ffe566;
+      }
+
+      /* Portrait Phone Handheld Mode: Dock game canvas cleanly to top half */
+      @media (orientation: portrait) and (max-width: 900px) {
+        #game-container {
+          align-items: flex-start;
+          padding-top: max(38px, env(safe-area-inset-top));
+        }
+        .dpad-zone {
+          bottom: max(28px, env(safe-area-inset-bottom));
+        }
+        .action-zone {
+          bottom: max(28px, env(safe-area-inset-bottom));
+        }
+        .btn-door {
+          left: 50%;
+          right: auto;
+          transform: translateX(-50%);
+          bottom: max(182px, env(safe-area-inset-bottom));
+          width: 96px;
+          height: 36px;
+        }
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-D34fn0xe.js"></script>
+  </head>
+  <body data-mobile="1">
+    <div id="game-container">
+      <canvas id="game"></canvas>
+    </div>
+
+    <div id="touch-ui">
+      <div class="touch-top-bar">
+        <button class="t-pill" id="t-run" type="button">RUN</button>
+        <button class="t-pill" id="t-pause" type="button">PAUSE</button>
+        <button class="t-pill" id="t-restart" type="button">NEW</button>
+      </div>
+
+      <div class="dpad-zone" id="t-dpad">
+        <div class="dpad-bg">
+          <div class="dpad-btn dpad-up" id="d-up">▲</div>
+          <div class="dpad-btn dpad-down" id="d-down">▼</div>
+          <div class="dpad-btn dpad-left" id="d-left">◀</div>
+          <div class="dpad-btn dpad-right" id="d-right">▶</div>
+        </div>
+      </div>
+
+      <button class="btn-door" id="t-door" type="button">DOOR<br/>BUY</button>
+
+      <div class="action-zone">
+        <button class="act-btn btn-rope" id="t-rope" type="button">ROPE</button>
+        <button class="act-btn btn-whip" id="t-whip" type="button">WHIP</button>
+        <button class="act-btn btn-bomb" id="t-bomb" type="button">BOMB</button>
+        <button class="act-btn btn-jump" id="t-jump" type="button">JUMP</button>
+      </div>
+    </div>
+
+  </body>
+</html>

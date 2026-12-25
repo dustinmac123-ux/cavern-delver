@@ -11,7 +11,13 @@ export class TouchControls {
     this.dpad = document.getElementById('t-dpad');
     if (!this.ui) return;
 
+    const forceMobile =
+      document.body.dataset.mobile === '1' ||
+      window.location.pathname.includes('/mobile') ||
+      new URLSearchParams(window.location.search).get('mobile') === '1';
+
     const isTouchDevice =
+      forceMobile ||
       'ontouchstart' in window ||
       navigator.maxTouchPoints > 0 ||
       window.matchMedia('(pointer: coarse)').matches;

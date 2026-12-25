@@ -22,6 +22,7 @@ export class Player implements Body {
   public facing = 1;
   public animTimer = 0;
   public coyoteTimer = 0;
+  public dropThroughTimer = 0;
   public invulnTimer = 0;
   public stunTimer = 0;
 
@@ -119,6 +120,7 @@ export class Player implements Body {
   ): void {
     if (!this.alive) return;
     this.animTimer += dt;
+    if (this.dropThroughTimer > 0) this.dropThroughTimer = Math.max(0, this.dropThroughTimer - dt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
     if (this.whipTimer > 0) this.whipTimer = Math.max(0, this.whipTimer - dt);
     if (this.weaponCooldown > 0) this.weaponCooldown = Math.max(0, this.weaponCooldown - dt);
@@ -265,20 +267,30 @@ export class Player implements Body {
     }
 
     // Drop through one-way platform or ladder top: Down + Jump
-    let dropThrough = false;
+    let startedDrop = false;
     if (moveD && input.buffered('jump') && this.onGround) {
       const belowTy = Math.floor((this.y + this.hh + 2) / TILE_SIZE);
-      const belowTx = Math.floor(this.x / TILE_SIZE);
-      if (map.isPlatform(belowTx, belowTy) || map.isLadderTop(belowTx, belowTy)) {
+      const leftTx = Math.floor((this.x - this.hw + 1) / TILE_SIZE);
+      const rightTx = Math.floor((this.x + this.hw - 1) / TILE_SIZE);
+      const onSolid = map.isSolid(leftTx, belowTy) || map.isSolid(rightTx, belowTy);
+      const onOneWay =
+        map.isPlatform(leftTx, belowTy) ||
+        map.isPlatform(rightTx, belowTy) ||
+        map.isLadderTop(leftTx, belowTy) ||
+        map.isLadderTop(rightTx, belowTy);
+      if (onOneWay && !onSolid) {
         input.consumeBuffer('jump');
-        dropThrough = true;
-        this.y += 2;
+        startedDrop = true;
+        this.dropThroughTimer = 0.2;
+        this.y += 4;
+        this.vy = 1.4;
         this.onGround = false;
+        this.coyoteTimer = 0;
       }
     }
 
     // Jump
-    if (!dropThrough && input.buffered('jump') && (this.coyoteTimer > 0 || this.wallClinging || this.inWater)) {
+    if (!startedDrop && input.buffered('jump') && (this.coyoteTimer > 0 || this.wallClinging || this.inWater)) {
       input.consumeBuffer('jump');
       this.vy = run.springShoes ? -6.45 : -5.45;
       if (this.wallClinging && !this.onGround) {
@@ -321,7 +333,7 @@ export class Player implements Body {
     }
 
     const wasOnGround = this.onGround;
-    moveBody(this, map, dropThrough, true);
+    moveBody(this, map, this.dropThroughTimer > 0, true);
 
     // Check bounce spring tile
     const curTx = Math.floor(this.x / TILE_SIZE);

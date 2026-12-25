@@ -9,7 +9,11 @@ canvas.height = VIEW_H;
 ctx.imageSmoothingEnabled = false;
 
 function resizeCanvas(): void {
-  const isPortraitPhone = window.innerHeight > window.innerWidth && window.innerWidth <= 900;
+  const isMobileEdition =
+    document.body.dataset.mobile === '1' ||
+    window.location.pathname.includes('/mobile') ||
+    new URLSearchParams(window.location.search).get('mobile') === '1';
+  const isPortraitPhone = isMobileEdition && window.innerHeight > window.innerWidth && window.innerWidth <= 900;
   const maxW = window.innerWidth;
   const maxH = isPortraitPhone ? window.innerHeight * 0.54 : window.innerHeight;
   const scaleX = maxW / VIEW_W;

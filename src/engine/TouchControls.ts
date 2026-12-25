@@ -11,29 +11,17 @@ export class TouchControls {
     this.dpad = document.getElementById('t-dpad');
     if (!this.ui) return;
 
-    const forceMobile =
+    const isMobileEdition =
       document.body.dataset.mobile === '1' ||
       window.location.pathname.includes('/mobile') ||
       new URLSearchParams(window.location.search).get('mobile') === '1';
 
-    const isTouchDevice =
-      forceMobile ||
-      'ontouchstart' in window ||
-      navigator.maxTouchPoints > 0 ||
-      window.matchMedia('(pointer: coarse)').matches;
-
-    if (isTouchDevice) {
-      this.show();
+    // Browser / Desktop edition never shows touch controls (even on touch-screen laptops or Steam Deck)
+    if (!isMobileEdition) {
+      return;
     }
 
-    // Reveal touch UI on first touch interaction (for hybrid / tablet / Steam Deck screens)
-    window.addEventListener(
-      'touchstart',
-      () => {
-        this.show();
-      },
-      { passive: true, once: true }
-    );
+    this.show();
 
     // Tapping the game canvas on Title / Level Clear / Game Over confirms/starts cleanly
     canvas.addEventListener(

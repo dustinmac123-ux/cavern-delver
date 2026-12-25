@@ -83,11 +83,51 @@ export class Game {
     if (canvas) {
       new TouchControls(this.input, canvas);
     }
+    const stuckBtn = document.getElementById('stuck-btn');
+    if (stuckBtn) {
+      const onStuck = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.unstuckPlayer();
+      };
+      stuckBtn.addEventListener('click', onStuck);
+      stuckBtn.addEventListener('touchstart', onStuck, { passive: false });
+    }
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyM') {
         this.audio.muted = !this.audio.muted;
+      } else if (e.code === 'Backspace') {
+        e.preventDefault();
+        this.unstuckPlayer();
       }
     });
+  }
+
+  public unstuckPlayer(): void {
+    if ((this.mode !== 'playing' && this.mode !== 'paused') || !this.player || !this.player.alive) return;
+    if (this.mode === 'paused') this.mode = 'playing';
+
+    this.player.x = this.level.entrance.x;
+    this.player.y = this.level.entrance.y - 8;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.climbing = false;
+    this.player.ledgeGrabbing = false;
+    this.player.wallClinging = false;
+    this.player.stunTimer = 0;
+    this.player.wasFalling = false;
+    this.player.invulnTimer = 1.5;
+
+    // If completely out of both ropes and bombs, grant an emergency rope so you can keep going
+    if (this.run.ropes === 0 && this.run.bombs === 0) {
+      this.run.ropes = 1;
+      this.particles.popup(this.player.x, this.player.y - 18, '+1 EMERGENCY ROPE', '#73e06b');
+    }
+
+    this.particles.burst(this.player.x, this.player.y, 14, ['#ffe566', '#6ec8ff', '#ffffff'], 2.4, 0.2);
+    this.particles.popup(this.player.x, this.player.y - 10, 'WARPED TO ENTRANCE!', '#ffe566');
+    this.camera.snapTo(this.player.x, this.player.y, this.level.map.worldW, this.level.map.worldH);
+    this.audio.door();
   }
 
   private startNewRun(keepSeed = false): void {

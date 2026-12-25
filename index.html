@@ -50,30 +50,42 @@
         touch-action: none;
       }
 
-      /* Subtle Touch Controls Toggle Pill (top-left, always accessible) */
-      #touch-toggle {
+      /* Subtle Top-Left Utility Pills (Touch Toggle + I'm Stuck) */
+      .top-left-bar {
         position: fixed;
         top: max(8px, env(safe-area-inset-top));
         left: max(10px, env(safe-area-inset-left));
         z-index: 30;
+        display: flex;
+        gap: 6px;
+      }
+      .util-pill {
         background: rgba(18, 12, 10, 0.55);
         border: 1px solid rgba(242, 182, 61, 0.35);
-        color: rgba(255, 229, 143, 0.8);
+        color: rgba(255, 229, 143, 0.85);
         font-family: monospace;
         font-weight: bold;
         font-size: 10px;
         padding: 4px 8px;
         border-radius: 6px;
         cursor: pointer;
-        opacity: 0.65;
+        opacity: 0.68;
         transition: opacity 0.15s;
         touch-action: manipulation;
       }
-      #touch-toggle:hover,
-      #touch-toggle.active {
+      .util-pill:hover,
+      .util-pill.active {
         opacity: 1;
         border-color: #ffe566;
         color: #ffe566;
+      }
+      #stuck-btn {
+        border-color: rgba(255, 110, 90, 0.45);
+        color: rgba(255, 185, 165, 0.9);
+      }
+      #stuck-btn:hover {
+        border-color: #ff6b6b;
+        color: #ffffff;
       }
 
       /* Touch Controls Overlay (Phone / Tablet / Steam Deck Touch) */
@@ -242,7 +254,10 @@
       <canvas id="game"></canvas>
     </div>
 
-    <button id="touch-toggle" type="button" title="Toggle Touch Controls (T)">TOUCH: OFF</button>
+    <div class="top-left-bar">
+      <button id="touch-toggle" class="util-pill" type="button" title="Toggle Touch Controls (T)">TOUCH: OFF</button>
+      <button id="stuck-btn" class="util-pill" type="button" title="Warp safely back to level entrance (Backspace)">I'M STUCK</button>
+    </div>
 
     <div id="touch-ui">
       <div class="touch-top-bar">

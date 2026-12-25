@@ -333,10 +333,10 @@ export class Player implements Body {
       callbacks.onSpringBounce();
     }
 
-    // Landing fall damage check
+    // Landing fall damage check (Spring Shoes, Cape, Jetpack, and Water negate fall damage!)
     if (this.onGround && !wasOnGround && this.wasFalling) {
       const fallTiles = (this.y - this.fallStartY) / TILE_SIZE;
-      if (fallTiles > 7.5 && !run.cape && !run.jetpack && !this.inWater) {
+      if (fallTiles > 7.5 && !run.springShoes && !run.cape && !run.jetpack && !this.inWater) {
         callbacks.onFallDamage(1);
       }
       this.wasFalling = false;
